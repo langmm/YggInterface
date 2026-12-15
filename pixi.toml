@@ -148,10 +148,14 @@ install = {
 }
 configure-speed = {
   cmd = """
-  {% if prefix[0] == '/' or prefix[0] == '$' or (pixi.is_win and ':' in prefix) %}
-    cmake -S tests/speedtest -B build/speed -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH={{ prefix }}
+  {% if prefix %}
+    {% if prefix[0] == '/' or prefix[0] == '$' or (pixi.is_win and ':' in prefix) %}
+      cmake -S tests/speedtest -B build/speed -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH=\"$CONDA_PREFIX;{{ prefix }}\"
+    {% else %}
+      cmake -S tests/speedtest -B build/speed -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH=\"$CONDA_PREFIX;{{ pixi.init_cwd }}/{{ prefix }}\"
+    {% endif %}
   {% else %}
-    cmake -S tests/speedtest -B build/speed -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH={{ pixi.init_cwd }}/{{ prefix }}
+    cmake -S tests/speedtest -B build/speed -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH=$CONDA_PREFIX
   {% endif %}
   """,
   # -DENABLE_Fortran=OFF
@@ -167,7 +171,7 @@ configure-speed = {
       args = [
           "--prefix",
           # Expand the variable if it was provided escaped
-          "{% if prefix[0] == '$' %}'{{ prefix }}'{% else %}{{ prefix }}{% endif %}"
+          "{% if prefix %}{{ prefix }}{% else %}'$CONDA_PREFIX'{% endif %}"
       ],
     },
   ],

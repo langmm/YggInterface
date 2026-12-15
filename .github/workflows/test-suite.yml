@@ -429,7 +429,7 @@ jobs:
       # Do this one last, because it requires install
       - name: Run speed tests
         if: matrix.pixi-environment-variant != '-core'
-        run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test-speed "\$CONDA_PREFIX" -- --output-on-failure --verbose
+        run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test-speed "" -- --output-on-failure --verbose
 
   test-coverage:
     name: Run tests with coverage
