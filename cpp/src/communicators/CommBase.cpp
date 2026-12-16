@@ -318,9 +318,6 @@ void Comm_t::setOppEnv() const {
     log_debug() << "setOppEnv: " <<
       opp_name << " = " << opp_addr << ", " <<
       opp_comm << " = " << opp_type << std::endl;
-    std::cerr << "setOppEnv: " <<
-      opp_name << " = " << opp_addr << ", " <<
-      opp_comm << " = " << opp_type << std::endl;
     setenv(opp_name.c_str(), opp_addr.c_str(), 1);
     setenv(opp_comm.c_str(), opp_type.c_str(), 1);
   }

@@ -86,6 +86,7 @@ outputs:
             ENABLE_CXX: ON
             ENABLE_Fortran: OFF
             ENABLE_Python: OFF
+            BUILD_DIR: ${{ env.get("RUNNER_TEMP", default="") }}
           file: tests/run_test
         requirements:
           run:
@@ -183,6 +184,7 @@ outputs:
             ENABLE_CXX: OFF
             ENABLE_Fortran: ON
             ENABLE_Python: OFF
+            BUILD_DIR: ${{ env.get("RUNNER_TEMP", default="") }}
           file: tests/run_test
         requirements:
           # TODO: Minimal requirements for testing
@@ -263,6 +265,7 @@ outputs:
             ENABLE_CXX: OFF
             ENABLE_Fortran: OFF
             ENABLE_Python: ON
+            BUILD_DIR: ${{ env.get("RUNNER_TEMP", default="") }}
           file: tests/run_test
         requirements:
           run:
@@ -291,6 +294,7 @@ outputs:
             ENABLE_CXX: ON
             ENABLE_Fortran: ON
             ENABLE_Python: ON
+            BUILD_DIR: ${{ env.get("RUNNER_TEMP", default="") }}
           file: tests/run_test
         requirements:
           run:
