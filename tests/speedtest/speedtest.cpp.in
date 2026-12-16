@@ -15,6 +15,14 @@ int main(int argc, char *argv[]) {
   YggOutput ocomm("speed",
                   COMM_FLAG::COMM_FLAG_ASYNC,
 		  COMM_TYPE::SPEED_TEST_COMM);
+  if (!icomm.valid()) {
+    YggLogError << "Invalid input comm" << std::endl;
+    return -1;
+  }
+  if (!ocomm.valid()) {
+    YggLogError << "Invalid output comm" << std::endl;
+    return -1;
+  }
   std::string omsg(SPEED_TEST_S_MSG, 'x');
   for (size_t i = 0; i < SPEED_TEST_N_MSG; i++) {
     std::string imsg;

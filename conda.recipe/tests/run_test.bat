@@ -6,10 +6,11 @@ IF NOT DEFINED ENABLE_Python (set ENABLE_Python=OFF)
 IF NOT DEFINED ENABLE_RMQ (set ENABLE_RMQ=OFF)
 
 set "builddir=build_speed"
+IF DEFINED RUNNER_TEMP (set "builddir=%RUNNER_TEMP%\\build_speed")
 if not exist "!builddir!" mkdir "!builddir!"
 if !errorlevel! neq 0 exit /b !errorlevel!
-cd "!builddir!"
-cmake -G Ninja ^
+rem cd "!builddir!"
+cmake -S tests\\speedtest -B "!builddir!" -G Ninja ^
       -D CMAKE_BUILD_TYPE=Release ^
       -D ENABLE_C:BOOL=%ENABLE_CXX% ^
       -D ENABLE_CXX:BOOL=%ENABLE_CXX% ^
@@ -30,13 +31,13 @@ cmake -G Ninja ^
       -D CMAKE_OBJECT_PATH_MAX=512 ^
       ..\\tests\\speedtest
 if !errorlevel! neq 0 exit /b !errorlevel!
-cmake --build . --config Release
+cmake --build "!builddir!" --config Release
 if !errorlevel! neq 0 exit /b !errorlevel!
 
 rem C_DEFAULT_build\\speedtest_C.exe
-ctest -C Release --output-on-failure -VV
+ctest --test-dir "!builddir!" -C Release --output-on-failure -VV
 if !errorlevel! neq 0 exit /b !errorlevel!
 
-cd ..
+rem cd ..
 
 @endlocal

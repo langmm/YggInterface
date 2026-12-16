@@ -504,7 +504,7 @@ function(find_package_generic name)
 
   # _finalize_find_package()
   _propagate_cmake_variables_package()
-  dump_cmake_variables(PREFIX "${ARGS_VAR_PREFIX}" LOG_LEVEL DEBUG)
+  # dump_cmake_variables(PREFIX "${ARGS_VAR_PREFIX}" LOG_LEVEL DEBUG)
 endfunction()
 
 function(find_package_brute name)

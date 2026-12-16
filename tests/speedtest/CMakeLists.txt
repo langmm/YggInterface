@@ -144,15 +144,19 @@ function(add_speed_test LANGUAGE LANGUAGE_EXT)
   endif()
   cmakevars2cmakecliargs(CMAKE_COMMAND_ARGS ${CMAKE_COMMAND_ARGS_TO_COPY})
   message(DEBUG "CMAKE_COMMAND_ARGS = ${CMAKE_COMMAND_ARGS}")
+  cmake_path(
+    APPEND SPEED_TEST_DIR ${LANGUAGE}_${COMM}_build
+    OUTPUT_VARIABLE BUILD_DIR
+  )
   configure_and_build(
     CMakeLists.txt.in
     SOURCE_DIR ${CMAKE_CURRENT_BINARY_DIR}/${LANGUAGE}_${COMM}
-    BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/${LANGUAGE}_${COMM}_build
+    BUILD_DIR ${BUILD_DIR}
     PREPEND_PATHS ${paths}
-    CMAKE_COMMAND_ARGS ${CMAKE_COMMAND_ARGS}
+    CMAKE_COMMAND_ARGS "${CMAKE_COMMAND_ARGS}"
   )
   add_test(NAME speedtest_${LANGUAGE}_${COMM}
-           COMMAND ${LANGUAGE}_${COMM}_build/speedtest_${LANGUAGE})
+           COMMAND ${BUILD_DIR}/speedtest_${LANGUAGE})
   if(WIN32 AND Python3_RUNTIME_LIBRARY_DIRS)
     list(APPEND TEST_ENV "PYTHONHOME=${Python3_RUNTIME_LIBRARY_DIRS}")
   else()
