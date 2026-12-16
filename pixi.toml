@@ -411,6 +411,15 @@ changelog = {
   # cmd = "git-cliff --unreleased --bump --prepend",
   description = "Update the change log",
 }
+# DEFAULT_YGGINTERFACE_VERSION
+update-version = {
+  description = "Update the version",
+  cmd = "python utils/update_version.py",
+}
+make-release = {
+  description = "Create a release tag, bumping the version in pixi.toml and CMakeLists.txt",
+  cmd  = "python utils/update_version.py --changelog --commit --tag=push --release",
+}
 
 [feature.build-conda.dependencies]
 rattler-build = "*"

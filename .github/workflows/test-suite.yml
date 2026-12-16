@@ -22,10 +22,10 @@ jobs:
     #     options: --health-cmd "rabbitmqctl node_health_check" --health-interval 10s --health-timeout 5s --health-retries 5
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2022]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         windows-compiler: ['']
         # include:
-        #   - os: windows-2022
+        #   - os: windows-latest
         #     windows-compiler: mingw
       fail-fast: false
     steps:
@@ -54,20 +54,13 @@ jobs:
           echo "FC14=$(which gfortran-14)"
           echo "FC15=$(which gfortran-15)"
           echo "FC=$(which gfortran-13)" >> "$GITHUB_ENV"
-      # - name: Set vcpkg triplet on Windows (mingw)
-      #   if: matrix.os == 'windows-2022' && matrix.windows-compiler == 'mingw'
-      #   shell: bash -l {0}
-      #   run: |
-      #     # echo "VCPKG_TRIPLET=x64-mingw" >> "$GITHUB_ENV"
-      #     echo "VCPKG_TRIPLET=x64-mingw-static" >> "$GITHUB_ENV"
       - name: Set vcpkg triplet on Windows (msvc)
-        if: matrix.os == 'windows-2022' # && matrix.windows-compiler == ''
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "VCPKG_TRIPLET=x64-windows" >> "$GITHUB_ENV"
-          # echo "VCPKG_TRIPLET=x64-windows-static" >> "$GITHUB_ENV"
       - name: Install dependencies on Windows
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           vcpkg.exe install cmocka --triplet $env:VCPKG_TRIPLET
           vcpkg.exe install curl --triplet $env:VCPKG_TRIPLET
@@ -86,7 +79,7 @@ jobs:
           brew install rabbitmq rabbitmq-c
           brew services start rabbitmq
       - name: Install RabbitMQ (Windows)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           choco install rabbitmq
           vcpkg.exe install librabbitmq --triplet $env:VCPKG_TRIPLET
@@ -108,19 +101,19 @@ jobs:
 
       - name: Set up MSVC Compiler on windows
         uses: ilammy/msvc-dev-cmd@v1
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
 
       ###################################
       # GENERIC SETUP
       ###################################
       - name: Explicitly set MSVC compiler
-        if: matrix.os == 'windows-2022' && matrix.windows-compiler == ''
+        if: matrix.os == 'windows-latest' && matrix.windows-compiler == ''
         shell: bash -l {0}
         run: |
           echo "CC=cl" >> "$GITHUB_ENV"
           echo "CXX=cl" >> "$GITHUB_ENV"
       - name: Extract objconv
-        if: matrix.os == 'windows-2022' && matrix.windows-compiler == ''
+        if: matrix.os == 'windows-latest' && matrix.windows-compiler == ''
         shell: pwsh
         run: |
           Expand-Archive -Path utils\objconv.zip -DestinationPath .\ -Verbose
@@ -130,14 +123,14 @@ jobs:
       # CMAKE ENV VARIABLES
       ###################################
       - name: Set CMAKE_INSTALL_PREFIX for local install
-        if: matrix.os != 'windows-2022'
+        if: matrix.os != 'windows-latest'
         shell: bash -l {0}
         run: |
           mkdir ../_install
           echo "CMAKE_INSTALL_PREFIX=$(pwd)/../_install" >> "$GITHUB_ENV"
           # echo "CMAKE_INSTALL_PREFIX=${{ github.workspace }}/../_install" >> "$GITHUB_ENV"
       - name: Set CMAKE_INSTALL_PREFIX for local install
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           mkdir ../_install
@@ -149,7 +142,7 @@ jobs:
           # ./build_yggdrasil_rapidjson.sh --install-dir ${{ env.CMAKE_INSTALL_PREFIX }}
           ./build_yggdrasil_rapidjson.sh --install-dir $(pwd)/../_install
       - name: Set CMAKE_PREFIX_PATH for local install (Unix)
-        if: matrix.os != 'windows-2022'
+        if: matrix.os != 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
@@ -157,7 +150,7 @@ jobs:
           echo "PYTHON_CONFIG_FLAGS=${{ env.PYTHON_CONFIG_FLAGS }} --config-settings=cmake.define.CMAKE_PREFIX_PATH=${{ env.CMAKE_INSTALL_PREFIX }}" >> "$GITHUB_ENV"
       # If any variables added to PYTHON_CONFIG_FLAGS, need to handle escaping quotes
       - name: Set CMAKE_PREFIX_PATH for local install (Windows)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "CMAKE_PREFIX_PATH=${VCPKG_INSTALLATION_ROOT}\installed\\${VCPKG_TRIPLET};${{ env.CMAKE_INSTALL_PREFIX }}" >> "$GITHUB_ENV"
@@ -173,21 +166,20 @@ jobs:
           CMAKE_BUILD_TYPE_TEST="Debug"
           echo "CMAKE_BUILD_TYPE_TEST=Debug" >> "$GITHUB_ENV"
           echo "CMAKE_ARGS_BASE=-G Ninja -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DCMAKE_MESSAGE_LOG_LEVEL:STRING=DEBUG" >> "$GITHUB_ENV"
-          # echo "CMAKE_ARGS_NO_PYTHON=-DYGG_Fortran_REQUIRED=ON" >> "$GITHUB_ENV"
-          echo "CMAKE_ARGS_NO_PYTHON=-DBUILD_Fortran_LIBRARY=OFF" >> "$GITHUB_ENV"
-          echo "CMAKE_ARGS_TEST=-DYGG_BUILD_CXX_TESTS=ON -DYGG_BUILD_Fortran_TESTS=OFF -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE_TEST} -DYGG_DEBUG_LEVEL=5" >> "$GITHUB_ENV"
+          echo "CMAKE_ARGS_NO_PYTHON=-DYGG_Fortran_REQUIRED=ON" >> "$GITHUB_ENV"
+          echo "CMAKE_ARGS_TEST=-DYGG_BUILD_CXX_TESTS=ON -DYGG_BUILD_Fortran_TESTS=ON -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE_TEST} -DYGG_DEBUG_LEVEL=5" >> "$GITHUB_ENV"
           echo "CMAKE_ARGS_PYTHON=-DYGG_DEBUG_LEVEL=5" >> "$GITHUB_ENV"
           echo "TEST_FLAGS=-C ${CMAKE_BUILD_TYPE_TEST} --output-on-failure -VV" >> "$GITHUB_ENV"
 
       - name: Prevent parallel build on windows to avoid dlltool error
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "CMAKE_ARGS_BASE=${{ env.CMAKE_ARGS_BASE }} -DCMAKE_BUILD_PARALLEL_LEVEL=1 -DYGG_INSPECT_TARGETS_ONLY_MISSING:BOOL=ON" >> "$GITHUB_ENV"
           
       # Set flags so there is an error if a dependency isn't found
       - name: Temporary flags to disable optional features on windows
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "CMAKE_ARGS_TEST=${{ env.CMAKE_ARGS_TEST }} -DENABLE_MPI=ON -DENABLE_RMQ=OFF -DENABLE_REST=OFF -DENABLE_OMP=OFF" >> "$GITHUB_ENV"
@@ -196,7 +188,7 @@ jobs:
         run: |
           echo "CMAKE_ARGS_TEST=${{ env.CMAKE_ARGS_TEST }} -DREQUIRE_ZMQ=ON -DREQUIRE_MPI=ON -DREQUIRE_RMQ=ON -DREQUIRE_THREADS=ON -DREQUIRE_REST=ON -DREQUIRE_OMP=ON" >> "$GITHUB_ENV"
       - name: IPC config flags
-        if: matrix.os != 'windows-2022'
+        if: matrix.os != 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "CMAKE_ARGS_TEST=${{ env.CMAKE_ARGS_TEST }} -DREQUIRE_IPC=ON" >> "$GITHUB_ENV"
@@ -207,7 +199,7 @@ jobs:
           echo "CMAKE_ARGS_TEST=${{ env.CMAKE_ARGS_TEST }} -DYGG_ENABLE_ELF=OFF -DYGG_SKIP_VALGRIND_TESTS=ON" >> "$GITHUB_ENV"
 
       # - name: Pip config flags on Unix & install YggdrasilRapidJSON from source
-      #   if: matrix.os != 'windows-2022'
+      #   if: matrix.os != 'windows-latest'
       #   shell: bash -l {0}
       #   run: |
       #     echo "CMAKE_ARGS_NO_PYTHON=${{ env.CMAKE_ARGS_NO_PYTHON }} -DCMAKE_PREFIX_PATH=${{ github.workspace }}/../_install" >> "$GITHUB_ENV"
@@ -221,7 +213,7 @@ jobs:
         run: |
           echo "CMAKE_ARGS_BASE=${{ env.CMAKE_ARGS_BASE }} \"-DPython3_ROOT_DIR=${{ env.pythonLocation }}\"" >> "$GITHUB_ENV"
       # - name: Pip config flags on Windows & install YggdrasilRapidJSON from source
-      #   if: matrix.os == 'windows-2022'
+      #   if: matrix.os == 'windows-latest'
       #   shell: bash -l {0}
       #   run: |
       #     # echo "CMAKE_ARGS_NO_PYTHON=${{ env.CMAKE_ARGS_NO_PYTHON }} \"-DCMAKE_INSTALL_PREFIX=${{ github.workspace }}\\_install\" \"-DCMAKE_PREFIX_PATH=${VCPKG_INSTALLATION_ROOT}\installed\\${VCPKG_TRIPLET};${{ github.workspace }}\\..\\_install\"" >> "$GITHUB_ENV"
@@ -231,12 +223,12 @@ jobs:
       # Add paths for Windows dlls
       ###################################
       - name: Mingw library paths on Windows (Powershell)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           # This isn't necessary, but it speeds up the build
           echo "C:\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Mingw library paths on Windows (Bash)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           MINGW_BIN_DIRECTORY="C:\mingw64\bin"
@@ -247,19 +239,19 @@ jobs:
           # This isn't necessary, but it speeds up the build
           echo "${MINGW_BIN_DIRECTORY}" >> $GITHUB_PATH
       - name: Check dependencies of dlltool (MINGW)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           python cmake/scripts/inspect_runtime_dependencies.py --recurse --verbose dlltool
       - name: Vcpkg library paths on Windows (Powershell)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           echo "$env:VCPKG_INSTALLATION_ROOT\installed\$env:VCPKG_TRIPLET\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           echo "$env:VCPKG_INSTALLATION_ROOT\installed\$env:VCPKG_TRIPLET\lib" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           echo "$env:VCPKG_INSTALLATION_ROOT\installed\$env:VCPKG_TRIPLET\debug\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           echo "$env:VCPKG_INSTALLATION_ROOT\installed\$env:VCPKG_TRIPLET\debug\lib" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Vcpkg library paths on Windows (Bash)
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           DLL_DIRECTORY="${VCPKG_INSTALLATION_ROOT}\installed\\${VCPKG_TRIPLET}\bin"
@@ -279,7 +271,7 @@ jobs:
           ls ${LIB_DIRECTORY_D}
           echo "${LIB_DIRECTORY_D}" >> $GITHUB_PATH
       - name: Set CMAKE_GENERATOR for MinGW
-        if: matrix.os == 'windows-2022' && matrix.windows-compiler == 'mingw'
+        if: matrix.os == 'windows-latest' && matrix.windows-compiler == 'mingw'
         shell: bash -l {0}
         run: |
           echo "CMAKE_GENERATOR=MinGW Makefiles" >> $GITHUB_ENV
@@ -297,21 +289,21 @@ jobs:
       # Configure
       ###################################
       - name: Remove Strawberry Perl from PATH
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           $env:PATH = $env:PATH -replace "C:\\Strawberry\\c\\bin;", ""
           "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           Get-ChildItem -Path C:\Strawberry -Recurse | Remove-Item -force -recurse
           Remove-Item C:\Strawberry -Force
       - name: Remove Java_Temurin-Hotspot_jdk from PATH
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           $env:PATH = $env:PATH -replace "C:\\hostedtoolcache\\windows\\Java_Temurin-Hotspot_jdk\\17.0.19-10\\x64\\bin;", ""
           "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           Get-ChildItem -Path C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk -Recurse | Remove-Item -force -recurse
           Remove-Item C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk -Force
       - name: Check cmake
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         run: |
           where.exe cmake | Write-Output
           where.exe ctest | Write-Output
@@ -373,7 +365,7 @@ jobs:
       # Speed tests
       ###################################
       - name: Add install directory to path on Windows
-        if: matrix.os == 'windows-2022'
+        if: matrix.os == 'windows-latest'
         shell: bash -l {0}
         run: |
           echo "${CMAKE_INSTALL_PREFIX}\\bin" >> $GITHUB_PATH
@@ -384,7 +376,7 @@ jobs:
           echo "CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
           echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}"
           mkdir build_speed
-          cmake -G Ninja -B build_speed -S tests/speedtest -DCOMM=ALL "-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}" -DENABLE_Fortran=OFF
+          cmake -G Ninja -B build_speed -S tests/speedtest -DCOMM=ALL "-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
       - name: Run speed tests
         shell: bash -l {0}
         run: |
@@ -411,18 +403,12 @@ jobs:
         with:
           submodules: true
           fetch-tags: true
-      # - name: Set up MSVC Compiler on windows
-      #   uses: ilammy/msvc-dev-cmd@v1
-      #   if: matrix.os == 'windows-latest'
-      #   with:
-      #     # toolset: "14.3"  # vs2022 set in conda-forge-pinnings
-      #     toolset: "14.5"  # vs2026 set in conda-forge-pinnings
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           environments: test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }}
       - name: Show shell hook
         run: pixi shell-hook -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }}
-      - name: Run tests
+      - name: Run C, CXX, and Fortran tests
         run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test allnopy "-DYGG_Fortran_REQUIRED=ON -DYGG_BUILD_TESTS=ON -DBUILD_Python_LIBRARY=OFF -DYGG_BUILD_Python_TESTS=OFF" -- --output-on-failure --verbose
       - name: Run Python tests
         run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test-python -- -sv

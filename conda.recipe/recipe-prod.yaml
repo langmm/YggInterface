@@ -131,7 +131,6 @@ outputs:
             - ${{ compiler('fortran') }}
         - if: win
           then:
-            # - binutils <2.43
             - ${{ stdlib('m2w64_c') }}
             - ${{ compiler('m2w64_c') }}
             - ${{ compiler('m2w64_cxx') }}

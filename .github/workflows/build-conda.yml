@@ -18,7 +18,6 @@ jobs:
         shell: bash -el {0}
     strategy:
       matrix:
-        # TODO: Revert to windows-latest
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.11"]
         recipe: [recipe, recipe-prod]  # , recipe-unified
@@ -28,7 +27,7 @@ jobs:
             variant-flags: ""
             vs-version: ""
             vs-toolset-version: ""
-          # The default for windows can be changed here
+          # The default vs/toolset version for windows can be changed here
           # - os: windows-latest
           #   variant: "default"
           #   variant-flags: ""
