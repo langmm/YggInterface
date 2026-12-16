@@ -160,7 +160,6 @@ configure-speed = {
     cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$CONDA_PREFIX
   {% endif %}
   """,
-  # -DENABLE_Fortran=OFF
   args = [
     {
       arg = "prefix",
@@ -397,28 +396,37 @@ docs = "dot -c || true; cmake -S . -B build/docs $YGGINTERFACE_CONFIGURE_FLAGS_B
 
 [feature.dev.dependencies]
 ccache = "*"
+conda-index = "*"
+gh = "*"
 git = "*"
 git-cliff = "*"
 
 [feature.dev.tasks]
-setup-hooks = {
-  description = "Enable the tracked git hooks in githooks/",
-  cmd = "git config core.hooksPath githooks",
-}
 changelog = {
   cmd = "git-cliff 9d764bfa1605147affd8deeb9afb7a1051a542c3..HEAD --prepend",
   # Use this version after first release
   # cmd = "git-cliff --unreleased --bump --prepend",
   description = "Update the change log",
 }
-# DEFAULT_YGGINTERFACE_VERSION
+refresh-borrowed = {
+  description = "Copy the update_version.py script from yggdrasil_rapidjson",
+  cmd = """
+  mkdir -p githooks
+  cp ../yggdrasil_rapidjson/githooks/* ./githooks/
+  cp ../yggdrasil_rapidjson/scripts/update_version.py ./utils
+  sed -i.bak 's/1.2.3.4/1.2.3/g' ./utils/update_version.py
+  sed -i.bak 's/DEFAULT_YGGDRASIL_RAPIDJSON_VERSION/DEFAULT_YGGINTERFACE_VERSION/g' ./utils/update_version.py
+  """,
+}
+setup-hooks = {
+  description = "Enable the tracked git hooks in githooks/",
+  cmd = "git config core.hooksPath githooks",
+  depends-on = ["refresh-borrowed"],
+}
 update-version = {
   description = "Update the version",
   cmd = "python utils/update_version.py",
-}
-make-release = {
-  description = "Create a release tag, bumping the version in pixi.toml and CMakeLists.txt",
-  cmd  = "python utils/update_version.py --changelog --commit --tag=push --release",
+  depends-on = ["refresh-borrowed"],
 }
 
 [feature.build-conda.dependencies]
@@ -444,21 +452,55 @@ args = [
 cmd = "pixi exec --spec rattler-build -- rattler-build build --recipe {{ recipe }} --output-dir {{ output_dir }}"
 
 [environments]
-default = { features = ["cxx", "fortran", "python", "docs", "dev", "optional"], solve-group = "default" }
-core = { features = ["cxx", "fortran", "python", "core"], solve-group = "default" }
-optional = { features = ["cxx", "fortran", "python", "docs", "dev", "optional", "optional-required"], solve-group = "default" }
-coverage = { features = ["cxx", "fortran", "python", "optional", "coverage"], solve-group = "coverage" }
-valgrind = { features = ["cxx", "fortran", "python", "optional", "valgrind"], solve-group = "valgrind" }
-asan = { features = ["cxx", "fortran", "python", "optional", "asan"], solve-group = "asan" }
-elf = { features = ["cxx", "fortran", "python", "optional", "elf"], solve-group = "elf" }
-cxx = { features = ["cxx", "optional"], solve-group = "cxx" }
-fortran = { features = ["cxx", "fortran", "optional"], solve-group = "fortran" }
-python = { features = ["cxx", "python", "optional"], solve-group = "python" }
-docs = { features = ["cxx", "docs"], solve-group = "docs" }
-build-conda = { features = ["build-conda"] }
-test-py315-core = { features = ["py315", "cxx", "fortran", "python", "core"] }
-test-py311 = { features = ["py311", "cxx", "fortran", "python", "optional"] }
-test-py312 = { features = ["py312", "cxx", "fortran", "python", "optional"] }
-test-py313 = { features = ["py313", "cxx", "fortran", "python", "optional"] }
-test-py314 = { features = ["py314", "cxx", "fortran", "python", "optional"] }
-test-py315 = { features = ["py315", "cxx", "fortran", "python", "optional"] }
+default = {
+  features = ["cxx", "fortran", "python", "docs", "dev", "optional"],
+  solve-group = "default"
+}
+core = {
+  features = ["cxx", "fortran", "python", "core"],
+  solve-group = "default"
+}
+optional = {
+  features = ["cxx", "fortran", "python", "docs", "dev", "optional", "optional-required"],
+  solve-group = "default"
+}
+coverage = {
+  features = ["cxx", "fortran", "python", "optional", "coverage"],
+  solve-group = "coverage"
+}
+valgrind = {
+  features = ["cxx", "fortran", "python", "optional", "valgrind"],
+  solve-group = "valgrind"
+}
+asan = {
+  features = ["cxx", "fortran", "python", "optional", "asan"],
+  solve-group = "asan"
+}
+elf = {
+  features = ["cxx", "fortran", "python", "optional", "elf"],
+  solve-group = "elf"
+}
+cxx = {
+  features = ["cxx", "optional"],
+  solve-group = "cxx"
+}
+fortran = {
+  features = ["cxx", "fortran", "optional"],
+  solve-group = "fortran"
+}
+python = {
+  features = ["cxx", "python", "optional"],
+  solve-group = "python"
+}
+docs = {
+  features = ["cxx", "docs"],
+  solve-group = "docs"
+}
+build-conda = ["build-conda"]
+py315-core = ["py315", "cxx", "fortran", "python", "core"]
+py311 = ["py311", "cxx", "fortran", "python", "optional"]
+py312 = ["py312", "cxx", "fortran", "python", "optional"]
+py313 = ["py313", "cxx", "fortran", "python", "optional"]
+py314 = ["py314", "cxx", "fortran", "python", "optional"]
+py315 = ["py315", "cxx", "fortran", "python", "optional"]
+

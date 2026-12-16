@@ -384,20 +384,18 @@ jobs:
           ctest --test-dir build_speed --output-on-failure -VV -C Release
 
   test:
-    name: Run tests on ${{ matrix.os }} for Python ${{ matrix.python-version }} (environment ${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }})
+    name: Run tests on ${{ matrix.os }}, ${{ matrix.environment }}${{ matrix.environment-variant }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        pixi-environment: [py311, py315]
+        environment: [py311, py315]
         include:
-          - pixi-environment: py311
-            python-version: "3.11"
-            pixi-environment-variant: ""
-          - pixi-environment: py315
-            python-version: "3.15"
-            pixi-environment-variant: "-core"
+          - environment: py311
+            environment-variant: ""
+          - environment: py315
+            environment-variant: "-core"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -405,17 +403,17 @@ jobs:
           fetch-tags: true
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
-          environments: test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }}
+          environments: ${{ matrix.environment }}${{ matrix.environment-variant }}
       - name: Show shell hook
-        run: pixi shell-hook -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }}
+        run: pixi shell-hook -e ${{ matrix.environment }}${{ matrix.environment-variant }}
       - name: Run C, CXX, and Fortran tests
-        run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test allnopy "-DYGG_Fortran_REQUIRED=ON -DYGG_BUILD_TESTS=ON -DBUILD_Python_LIBRARY=OFF -DYGG_BUILD_Python_TESTS=OFF" -- --output-on-failure --verbose
+        run: pixi run -e ${{ matrix.environment }}${{ matrix.environment-variant }} test allnopy "-DYGG_Fortran_REQUIRED=ON -DYGG_BUILD_TESTS=ON -DBUILD_Python_LIBRARY=OFF -DYGG_BUILD_Python_TESTS=OFF" -- --output-on-failure --verbose
       - name: Run Python tests
-        run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test-python -- -sv
+        run: pixi run -e ${{ matrix.environment }}${{ matrix.environment-variant }} python -- -sv
       # Do this one last, because it requires install
       - name: Run speed tests
-        if: matrix.pixi-environment-variant != '-core'
-        run: pixi run -e test-${{ matrix.pixi-environment }}${{ matrix.pixi-environment-variant }} test-speed "" -- --output-on-failure --verbose
+        if: matrix.environment-variant != '-core'
+        run: pixi run -e ${{ matrix.environment }}${{ matrix.environment-variant }} test-speed "" -- --output-on-failure --verbose
 
   test-coverage:
     name: Run tests with coverage

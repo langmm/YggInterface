@@ -2,7 +2,7 @@
 # https://git-cliff.org/docs/configuration
 [remote.github]
 owner = "langmm"
-repo = "yggcpp"
+repo = "YggInterface"
 
 [changelog]
 # Used by `--prepend` to remove the previous header.
