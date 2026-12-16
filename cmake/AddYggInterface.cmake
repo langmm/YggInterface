@@ -277,6 +277,7 @@ function(add_yggdrasil_interface LANGUAGE)
     message(FATAL_ERROR "${LANGUAGE} interface cannot be built")
   else()
     message(STATUS "${LANGUAGE} library skipped")
+    set(YGG_BUILD_${LANGUAGE}_TESTS OFF)
   endif()
   list(APPEND YGG_INSTALL_TARGETS_SUPPORTED ${ARGS_TARGET})
   propagate_cmake_variables(

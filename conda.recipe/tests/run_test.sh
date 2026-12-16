@@ -14,22 +14,29 @@ if [ ! -n "${ENABLE_RMQ:-}" ]; then
     ENABLE_RMQ="OFF"
 fi
 
-if [ ! -d build_speed ]; then
-    mkdir build_speed
+if [ -n "${BUILD_DIR:-}" ]; then
+    builddir="${BUILD_DIR}/build_speed"
+else
+    builddir="build_speed"
+fi
+if [ ! -d ${builddir} ]; then
+    mkdir ${builddir}
 fi
 
-cd build_speed
-
-cmake -G Ninja \
+cmake -S tests/speedtest -B ${builddir} -G Ninja \
       -D ENABLE_C:BOOL=$ENABLE_CXX \
       -D ENABLE_CXX:BOOL=$ENABLE_CXX \
       -D ENABLE_Fortran:BOOL=$ENABLE_Fortran \
       -D ENABLE_Python:BOOL=$ENABLE_Python \
       -D ENABLE_RMQ:BOOL=$ENABLE_RMQ \
       -D COMM:STRING=ALL \
-      ../tests/speedtest 
+      -D CMAKE_CXX_USE_RESPONSE_FILE_FOR_OBJECTS=1 \
+      -D CMAKE_CXX_USE_RESPONSE_FILE_FOR_LIBRARIES=1 \
+      -D CMAKE_CXX_RESPONSE_FILE_LINK_FLAG="@" \
+      -D CMAKE_Fortran_USE_RESPONSE_FILE_FOR_OBJECTS=1 \
+      -D CMAKE_Fortran_USE_RESPONSE_FILE_FOR_LIBRARIES=1 \
+      -D CMAKE_Fortran_RESPONSE_FILE_LINK_FLAG="@" \
+      -D CMAKE_NINJA_FORCE_RESPONSE_FILE=1
 
-cmake --build .
-ctest --output-on-failure -VV
-
-cd ..
+cmake --build ${builddir}
+ctest --test-dir ${builddir} --output-on-failure -VV

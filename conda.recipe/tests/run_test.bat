@@ -4,9 +4,11 @@ IF NOT DEFINED ENABLE_CXX (set ENABLE_CXX=ON)
 IF NOT DEFINED ENABLE_Fortran (set ENABLE_Fortran=ON)
 IF NOT DEFINED ENABLE_Python (set ENABLE_Python=OFF)
 IF NOT DEFINED ENABLE_RMQ (set ENABLE_RMQ=OFF)
-
-set "builddir=build_speed"
-IF DEFINED RUNNER_TEMP (set "builddir=%RUNNER_TEMP%\\build_speed")
+IF DEFINED BUILD_DIR (
+  set "builddir=%BUILD_DIR%\\build_speed"
+) ELSE (
+  set "builddir=build_speed"
+)
 if not exist "!builddir!" mkdir "!builddir!"
 if !errorlevel! neq 0 exit /b !errorlevel!
 rem cd "!builddir!"
@@ -28,8 +30,7 @@ cmake -S tests\\speedtest -B "!builddir!" -G Ninja ^
       -D CMAKE_Fortran_USE_RESPONSE_FILE_FOR_LIBRARIES=1 ^
       -D CMAKE_Fortran_RESPONSE_FILE_LINK_FLAG="@" ^
       -D CMAKE_NINJA_FORCE_RESPONSE_FILE=1 ^
-      -D CMAKE_OBJECT_PATH_MAX=512 ^
-      ..\\tests\\speedtest
+      -D CMAKE_OBJECT_PATH_MAX=512
 if !errorlevel! neq 0 exit /b !errorlevel!
 cmake --build "!builddir!" --config Release
 if !errorlevel! neq 0 exit /b !errorlevel!

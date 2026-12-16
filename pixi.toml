@@ -80,7 +80,7 @@ YGGINTERFACE_CONFIGURE_FLAGS_BASE2 = "-DENABLE_ZMQ=OFF -DENABLE_MPI=OFF -DENABLE
 SKBUILD_CMAKE_DEFINE = "CMAKE_PREFIX_PATH=$CONDA_PREFIX;ENABLE_ZMQ=OFF;ENABLE_MPI=OFF;ENABLE_RMQ=OFF;ENABLE_THREADS=OFF;ENABLE_REST=OFF;ENABLE_OMP=OFF"
 
 [tasks]
-clean-ipcs = "ipcs -q | awk 'NR>3 {print $2}' | xargs -I {} ipcrm -q {}"
+clean-ipcs = "ipcs -q | awk 'NR>3 {print \"-q\",$2}' | xargs ipcrm"
 clean = "python -c \"import glob, shutil; [shutil.rmtree(p, ignore_errors=True) for p in glob.glob('build*') + ['_install', '_skbuild', 'conda_build']]\""
 configure = {
   cmd = "cmake -S . -B build/{{ name }} $YGGINTERFACE_CONFIGURE_FLAGS_BASE $YGGINTERFACE_CONFIGURE_FLAGS_BASE2 {{ configure_flags }}",
@@ -96,7 +96,7 @@ configure = {
   ],
 }
 build = {
-  cmd = "cmake --build build/{{ name }} --parallel",
+  cmd = "cmake --build build/{{ name }} --parallel 4",
   args = [
     {
       arg = "name",
@@ -132,7 +132,6 @@ test = {
       args = ["{{ name }}", "{{ configure_flags }}"],
     }
   ],
-  
 }
 install = {
   cmd = "cmake --install build/all",
@@ -151,14 +150,14 @@ configure-speed = {
   {% if prefix %}
     {% if prefix[0] == '/' or prefix[0] == '$' or (pixi.is_win and ':' in prefix) %}
       cmake --install build/all --prefix {{ prefix }}
-      cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH=\"$CONDA_PREFIX;{{ prefix }}\"
+      cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=\"$CONDA_PREFIX;{{ prefix }}\"
     {% else %}
       cmake --install build/all --prefix {{ pixi.init_cwd }}/{{ prefix }}
-      cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH=\"$CONDA_PREFIX;{{ pixi.init_cwd }}/{{ prefix }}\"
+      cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=\"$CONDA_PREFIX;{{ pixi.init_cwd }}/{{ prefix }}\"
     {% endif %}
   {% else %}
     cmake --install build/all --prefix $CONDA_PREFIX
-    cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_PREFIX_PATH=$CONDA_PREFIX
+    cmake -S tests/speedtest -B {{ build_prefix }} -G Ninja -DCOMM=ALL -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$CONDA_PREFIX
   {% endif %}
   """,
   # -DENABLE_Fortran=OFF
@@ -177,6 +176,7 @@ configure-speed = {
       task = "build",
       args = [
           "all",
+          "-DCMAKE_BUILD_TYPE=Release",
       ],
     },
   ],
@@ -263,7 +263,7 @@ configure-cxx = {
   cmd = "cmake -S . -B build/cxx $YGGINTERFACE_CONFIGURE_FLAGS_BASE $YGGINTERFACE_CONFIGURE_FLAGS_BASE2 -DBUILD_Fortran_LIBRARY=OFF -DBUILD_Python_LIBRARY=OFF -DYGG_BUILD_TESTS=OFF -DYGG_BUILD_CXX_TESTS=ON",
 }
 build-cxx = {
-  cmd = "cmake --build build/cxx --parallel",
+  cmd = "cmake --build build/cxx --parallel 4",
   depends-on = ["configure-cxx"]
 }
 test-cxx = {
@@ -297,7 +297,7 @@ configure-fortran = {
   cmd = "cmake -S . -B build/fortran $YGGINTERFACE_CONFIGURE_FLAGS_BASE $YGGINTERFACE_CONFIGURE_FLAGS_BASE2 -DBUILD_Python_LIBRARY=OFF -DYGG_BUILD_TESTS=OFF -DYGG_BUILD_CXX_TESTS=OFF -DYGG_BUILD_Fortran_TESTS=ON -DYGG_Fortran_REQUIRED=ON",
 }
 build-fortran = {
-  cmd = "cmake --build build/fortran --parallel",
+  cmd = "cmake --build build/fortran --parallel 4",
   depends-on = ["configure-fortran"]
 }
 test-fortran = {
