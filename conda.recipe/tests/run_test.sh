@@ -19,7 +19,8 @@ if [ -n "${BUILD_DIR:-}" ]; then
 else
     builddir="build_speed"
 fi
-if [ ! -d ${builddir} ]; then
+if [ -d ${builddir} ]; then
+    rm -rf ${builddir}
     mkdir ${builddir}
 fi
 

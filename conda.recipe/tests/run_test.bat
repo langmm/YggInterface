@@ -9,9 +9,12 @@ IF DEFINED BUILD_DIR (
 ) ELSE (
   set "builddir=build_speed"
 )
-if not exist "!builddir!" mkdir "!builddir!"
+if exist "!builddir!" (
+  rem Ensure a fresh build
+  rmdir /s /q "!builddir!"
+  mkdir "!builddir!"
+)
 if !errorlevel! neq 0 exit /b !errorlevel!
-rem cd "!builddir!"
 cmake -S tests\\speedtest -B "!builddir!" -G Ninja ^
       -D CMAKE_BUILD_TYPE=Release ^
       -D ENABLE_C:BOOL=%ENABLE_CXX% ^
@@ -38,7 +41,5 @@ if !errorlevel! neq 0 exit /b !errorlevel!
 rem C_DEFAULT_build\\speedtest_C.exe
 ctest --test-dir "!builddir!" -C Release --output-on-failure -VV
 if !errorlevel! neq 0 exit /b !errorlevel!
-
-rem cd ..
 
 @endlocal
